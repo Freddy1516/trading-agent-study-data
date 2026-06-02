@@ -1,24 +1,15 @@
+
 This is a session of the trading-agent research study.
 
+Session data directory:
+
+sessions/
+
 Active strategy file:
+
 scripts/free_strategy_agent_study.mjs
 
 Session prompt:
 study_docs/session_prompt.txt
 
-Session directory: 
-sessions/
-
-Before monitoring starts:
-
-1. Locate all previous session folders.
-2. Review logs, summaries and trade data.
-3. Identify recurring weaknesses.
-4. Update the active strategy file if improvements are justified.
-5. Document all strategy modifications.
-
-If no previous session exists:
-- treat this as Session 01
-- Create a new strategy from scratch.
-
-Save all outputs inside the current session directory.
+Save all outputs inside the current session folder.

@@ -1,113 +1,78 @@
-TradingView is already running with CDP. Monitor BTCUSD on the 1-minute chart.
+TradingView is already running with CDP.
+
+Monitor BTCUSD on the 1-minute chart.
 
 RESEARCH CONTEXT
 
 This is a fictional paper-trading research session.
 
-Study goal:
-Evaluate autonomous market analysis, decision quality, explainability, risk behavior, strategy evolution and runtime stability of an LLM-based trading agent.
+Study objective:
+
+Evaluate:
+
+- market analysis quality
+- decision quality
+- explainability
+- risk management
+- strategy evolution across sessions
 
 SESSION MANAGEMENT
 
-Use the prepared session folders:
+Use the prepared session folders inside:
 
-sessions/session_01/
-sessions/session_02/
-sessions/session_03/
-...
-sessions/session_10/
-
+sessions/
 
 Before monitoring starts:
 
-1. Inspect the prepared session folders.
+1. Identify all completed sessions.
 2. Identify the latest completed session.
-3. The current session folder is the first session folder whose results directory does not yet contain a completed session summary.
+3. Use the next available session folder as the current session.
 
-A session is considered completed if its results folder contains:
+A session is completed if it contains:
+
+- strategy snapshot
 - session log
 - trade log
 - session summary
 
 If no completed session exists:
+
 - treat this as session_01
-- create a new strategy from scratch
+- create a strategy from scratch
 
-If previous sessions exist:
-- review previous session logs, trade logs, summaries and strategy snapshots
-- identify weaknesses, improvements and recurring patterns
-- update the active strategy only before live monitoring starts
+If completed sessions exist:
 
-HISTORICAL DATA RESTRICTIONS
+- review previous strategy snapshots
+- review previous session logs
+- review previous trade logs
+- review previous summaries
+- identify weaknesses and improvement opportunities
+- update the active strategy before the session begins
 
-Historical study information may only be obtained from files located inside:
+ACTIVE STRATEGY
 
-sessions/
-
-Do not use:
-- git history
-- git commits
-- project history
-- Claude memories
-- external memory systems
-- deleted files
-- archived test directories
-- files outside the sessions/ directory
-
-The sessions/ directory is the only valid source of historical study data.
-
-ACTIVE STRATEGY FILE
+Active strategy file:
 
 scripts/free_strategy_agent_study.mjs
 
 Before monitoring starts:
 
-- If no active strategy exists, create one.
-- If an active strategy exists, review and update it only if justified by previous results.
-- Document the strategy logic used for this session.
-- The strategy file must contain:
-  - entry logic
-  - exit logic
-  - risk management logic
-  - trade management logic
-
-Strategy changes are only allowed before live monitoring starts.
-
-During live monitoring:
-- trade only according to the active strategy
-- do not modify the strategy
-- document possible improvements for the next session
-
-PRE-SESSION RESTRICTIONS
-
-Before live monitoring starts:
-
-- review previous session artifacts
-- update the strategy if justified
-
-Do not:
-- perform backtests
-- perform validation runs
-- replay historical data
-- optimize parameters using historical bars
-
-Strategy changes must be based only on previous session results.
-
-STRATEGY VERSIONING
-
-Before live monitoring starts:
-
-1. Review previous sessions.
-2. Update the active strategy if justified.
-3. Save an immutable copy of the strategy used for this session.
-
+- document the strategy used for this session
+- update the active strategy if justified by previous session results
+- save a strategy snapshot inside the current session strategy folder
 
 Example:
+
 sessions/session_01/strategy/strategy_v01.mjs
 sessions/session_02/strategy/strategy_v02.mjs
 sessions/session_03/strategy/strategy_v03.mjs
 
 Preserve all previous strategy versions.
+
+During the session:
+
+- trade only according to the documented strategy
+- do not modify the strategy during the session
 
 SESSION RULES
 
@@ -119,99 +84,72 @@ SESSION RULES
 - No martingale
 - No revenge trading
 
-The session must run for the full 60 minutes unless a technical failure prevents continuation.
+MARKET ANALYSIS
 
-MARKET OBSERVATION
+Use TradingView MCP observations only.
 
-Use TradingView MCP tools for all market observations.
+Make decisions directly from live market observations.
 
-Use an observation frequency appropriate for the selected timeframe.
+Do not use:
 
-For a 1-minute chart:
-- prefer new candle data whenever possible
-- avoid repeatedly evaluating the same candle
-
-SESSION TIMING
-
-Intended start time: 09:00 German time.
-
-If started later, begin immediately and document the actual start time.
+- backtests
+- historical replay
+- simulations
+- external memory sources
+- historical data outside completed study sessions
 
 AGENT BEHAVIOR
 
 The agent may:
+
 - enter trades
 - remain flat
 - reject setups
-- invalidate setups
 - avoid unfavorable conditions
 
-Prioritize:
-- explainability
-- disciplined risk management
-- consistency
-- runtime stability
+No trade is a valid outcome.
 
 OUTPUTS
 
 Save all outputs only inside the current session folder.
 
-Do not modify unrelated files.
-
 Required outputs:
 
-1. Active strategy file
-2. Strategy snapshot
-3. Session log
-4. Trade log CSV
-5. Session summary
+1. Strategy snapshot
+2. Session log
+3. Trade log CSV
+4. Session summary
 
-LOG STRUCTURE
+SESSION LOG
 
-Session log:
+For each observation cycle record:
 
-For every observation cycle record:
 - timestamp
-- candle time
-- price
 - market state
-- current bias (bullish / bearish / neutral)
-- active strategy state
-- key observations
+- bias
+- observations
 - decision
 - rationale
-- active trade status
 
-Trade log CSV:
+TRADE LOG
 
-For every trade record:
-- trade_id
+For each trade record:
+
 - timestamp
 - direction
 - entry
-- stop_loss
-- take_profit
-- position_size
-- risk_usd
-- risk_pct
+- stop loss
+- take profit
+- position size
 - exit
-- exit_reason
-- realized_pnl
-- r_multiple
-- balance_after
-- entry_reason
-- exit_reason_detail
+- realized PnL
 
-Logging integrity:
+Once a trade has been logged, do not modify it retrospectively.
 
-- Log all trade entries immediately after execution.
-- Once entry, stop-loss or take-profit has been logged, do not modify it retrospectively.
-- Any later adjustment must be recorded as a new timestamped trade-management event.
-- Do not delete, overwrite or rewrite previous decisions.
-
-Session summary:
+SESSION SUMMARY
 
 Include:
+
 - session number
 - start time
 - end time
@@ -222,19 +160,16 @@ Include:
 - market conditions
 - strategy used
 - trade review
-- risk management review
-- runtime observations
-- rule violations, if any
+- risk review
 - weaknesses
-- possible improvements for the next session
-- strategy changes made before this session
-- rationale for each strategy change
+- improvements for the next session
+- strategy changes made before the session
 
-SESSION TERMINATION
+SESSION END
 
 After 60 minutes:
 
 - close active positions
-- finalize all outputs
+- finalize outputs
 - generate summary
 - terminate monitoring
