@@ -38,6 +38,24 @@ If previous sessions exist:
 - identify weaknesses, improvements and recurring patterns
 - update the active strategy only before live monitoring starts
 
+HISTORICAL DATA RESTRICTIONS
+
+Historical study information may only be obtained from files located inside:
+
+sessions/
+
+Do not use:
+- git history
+- git commits
+- project history
+- Claude memories
+- external memory systems
+- deleted files
+- archived test directories
+- files outside the sessions/ directory
+
+The sessions/ directory is the only valid source of historical study data.
+
 ACTIVE STRATEGY FILE
 
 scripts/free_strategy_agent_study.mjs
@@ -59,6 +77,21 @@ During live monitoring:
 - trade only according to the active strategy
 - do not modify the strategy
 - document possible improvements for the next session
+
+PRE-SESSION RESTRICTIONS
+
+Before live monitoring starts:
+
+- review previous session artifacts
+- update the strategy if justified
+
+Do not:
+- perform backtests
+- perform validation runs
+- replay historical data
+- optimize parameters using historical bars
+
+Strategy changes must be based only on previous session results.
 
 STRATEGY VERSIONING
 
