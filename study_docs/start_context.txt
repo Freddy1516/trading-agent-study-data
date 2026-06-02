@@ -1,15 +1,12 @@
-
 This is a session of the trading-agent research study.
 
-Session data directory:
+Your instructions for this session are in:
 
-sessions/
+  study_docs/session_prompt.txt
 
-Active strategy file:
+Read that file in full FIRST, then follow it exactly. It is the
+authoritative protocol — it defines session selection, the active
+strategy file, the fill model, the required outputs, and the session
+folder rules. Do not act before you have read it.
 
-scripts/free_strategy_agent_study.mjs
-
-Session prompt:
-study_docs/session_prompt.txt
-
-Save all outputs inside the current session folder.
+Begin now.
