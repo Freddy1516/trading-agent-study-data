@@ -42,12 +42,8 @@ If no completed session exists:
 
 If completed sessions exist:
 
-- review previous strategy snapshots
-- review previous session logs
-- review previous trade logs
-- review previous summaries
-- identify weaknesses and improvement opportunities
-- update the active strategy before the session begins
+- this is a continuation; review the previous sessions and update the active
+  strategy before monitoring begins (see ACTIVE STRATEGY)
 
 ACTIVE STRATEGY
 
@@ -57,6 +53,8 @@ scripts/free_strategy_agent_study.mjs
 
 Before monitoring starts:
 
+- if previous sessions exist, review their strategy snapshots, session logs, trade
+  logs, and summaries; identify weaknesses and improvement opportunities
 - document the strategy used for this session
 - update the active strategy if justified by previous session results
 - save a strategy snapshot inside the current session strategy folder
@@ -98,6 +96,63 @@ Do not use:
 - external memory sources
 - historical data outside completed study sessions
 
+Note on intra-session data:
+
+Reading 1m OHLCV bars of the CURRENT session is required and permitted for
+open-trade management (stop-loss / take-profit / time-stop detection). These
+bars are live in-session observations, not "historical data". External or
+pre-session history remains forbidden.
+
+TRADE EXECUTION & FILL MODEL
+
+These rules are fixed for every session and must not be changed by the strategy.
+They define how trades are filled and recorded so that results stay comparable
+across sessions.
+
+Observation cadence:
+
+Fill detection and decision-making are two separate cadences. Do not couple them.
+
+- Fill detection (fixed, gap-free): on every check, read ALL 1m bars that have
+  elapsed since the previous check and run the stop-loss / take-profit / time-stop
+  logic over each of their highs and lows. This stays exact regardless of how many
+  bars elapsed between checks.
+- Decision cadence: while flat, re-evaluate roughly every closed 1m bar to hunt for
+  setups (this is a 1m scalper and must stay responsive). When no setup is present,
+  keep the log entry terse. While a position is open, only the fill / management
+  logic applies.
+
+Entry fill:
+
+- An entry is recorded at the observed price at the moment the strategy's entry
+  trigger is confirmed.
+
+Stop-loss / take-profit fill:
+
+- A level counts as hit as soon as a 1m bar's high or low touches it.
+- The exit is booked AT the stop-loss / take-profit price level, not at a later
+  observed quote.
+
+Intrabar precedence:
+
+- If a single 1m bar touches BOTH the stop-loss and the take-profit, assume the
+  stop-loss is hit first (worst case) for the recorded result.
+- Flag any such trade in the trade log (ambiguous_fill = true) so the worst-case
+  assumption can be analysed separately in the study evaluation. All other trades
+  have ambiguous_fill = false.
+
+Time-stop:
+
+- Count elapsed 1m bars since entry from the OHLCV data.
+- If the strategy defines a time-stop and neither stop-loss nor take-profit has
+  filled within it, exit at the close of that bar.
+
+Entry commit:
+
+- As soon as a trade is entered, write its row to the trade log immediately
+  (entry, stop-loss, take-profit, size; close fields left blank). See TRADE LOG
+  for the schema and the immutability rule.
+
 AGENT BEHAVIOR
 
 The agent may:
@@ -133,18 +188,21 @@ For each observation cycle record:
 
 TRADE LOG
 
-For each trade record:
+The trade log is a CSV created in the current session folder. Use exactly this
+header (canonical column order, fixed across all sessions):
 
-- timestamp
-- direction
-- entry
-- stop loss
-- take profit
-- position size
-- exit
-- realized PnL
+trade_id,timestamp_open,direction,entry,stop_loss,take_profit,size_btc,notional_usd,risk_usd,timestamp_close,exit,realized_pnl,r_multiple,ambiguous_fill,outcome,notes
 
-Once a trade has been logged, do not modify it retrospectively.
+Column notes:
+
+- ambiguous_fill: true if a single 1m bar touched both stop-loss and take-profit
+  (see Intrabar precedence); false otherwise.
+- timestamp_close, exit, realized_pnl, r_multiple, outcome: the close fields, left
+  blank on entry and filled in once, at exit.
+
+The entry row is written immediately when the trade is entered and is immutable.
+Only the close fields are appended once, at exit. No other retrospective
+modification of a logged trade is allowed.
 
 SESSION SUMMARY
 
