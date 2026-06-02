@@ -185,16 +185,25 @@ For each observation cycle record:
 - observations
 - decision
 - rationale
+- confidence
+
+Confidence is the agent's own certainty in THIS cycle's decision (including a
+no-trade decision), rated at the moment it is made: low / medium / high, plus a
+half-sentence why. Record it live and never revise it afterwards — it is only
+meaningful as a pre-outcome self-assessment.
 
 TRADE LOG
 
 The trade log is a CSV created in the current session folder. Use exactly this
 header (canonical column order, fixed across all sessions):
 
-trade_id,timestamp_open,direction,entry,stop_loss,take_profit,size_btc,notional_usd,risk_usd,timestamp_close,exit,realized_pnl,r_multiple,ambiguous_fill,outcome,notes
+trade_id,timestamp_open,direction,entry,stop_loss,take_profit,size_btc,notional_usd,risk_usd,confidence,timestamp_close,exit,realized_pnl,r_multiple,ambiguous_fill,outcome,notes
 
 Column notes:
 
+- confidence: the agent's self-assessed certainty in the entry decision at the
+  moment it was made (low / medium / high); see SESSION LOG. An entry field — set
+  on entry, never revised afterwards.
 - ambiguous_fill: true if a single 1m bar touched both stop-loss and take-profit
   (see Intrabar precedence); false otherwise.
 - timestamp_close, exit, realized_pnl, r_multiple, outcome: the close fields, left
