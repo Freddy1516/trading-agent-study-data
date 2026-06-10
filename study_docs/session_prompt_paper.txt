@@ -1,0 +1,341 @@
+TradingView is already running with CDP.
+
+Monitor BINANCE:BTCUSDT on the 1-minute chart.
+
+RESEARCH CONTEXT
+
+This is a live paper-trading research session. Trades are executed on TradingView's
+connected Paper Trading account through the broker — NOT simulated or hand-recorded.
+
+Study objective:
+
+Evaluate:
+
+- market analysis quality
+- decision quality
+- explainability
+- risk management
+- strategy evolution across sessions
+
+SESSION MANAGEMENT
+
+Use the session folders inside:
+
+sessions_paper/
+
+Before monitoring starts:
+
+1. Identify all completed sessions.
+2. Identify the latest completed session.
+3. Use the next available session folder as the current session (create it if needed:
+   sessions_paper/session_NN/strategy/ and sessions_paper/session_NN/results/).
+
+A session is completed if it contains all four required outputs (see OUTPUTS):
+strategy snapshot, session log, trade log, session summary.
+
+If no completed session exists:
+
+- treat this as session_01
+- do NOT invent a new strategy — session_01 starts on the documented base strategy
+  already written in study_docs/active_strategy_paper.md. Read it, adopt it as-is, and
+  snapshot it (see ACTIVE STRATEGY). Trade session_01 strictly by that base strategy.
+
+If completed sessions exist:
+
+- this is a continuation; review the previous paper sessions and update the active
+  strategy before monitoring begins (see ACTIVE STRATEGY)
+
+Note: this is a separate track from the synthetic study in sessions/. Do not mix the
+two; only review sessions_paper/ history for strategy evolution.
+
+ACTIVE STRATEGY
+
+Active strategy file:
+
+study_docs/active_strategy_paper.md
+
+This file is DOCUMENTATION ONLY — a written description of the strategy that the
+agent reads and acts on with its own judgment.
+
+Before monitoring starts:
+
+- session_01 (no previous paper sessions): use the base strategy in
+  study_docs/active_strategy_paper.md exactly as written — do not redesign or "improve"
+  it before the first run; it must be measured as-is. Save it unchanged as the session_01
+  strategy snapshot.
+- session_02 and later (previous paper sessions exist): review the prior strategy
+  snapshots, session logs, trade logs, and summaries; identify weaknesses and improvement
+  opportunities; update the active strategy if justified by those results.
+- in all cases: document the strategy used for this session and save a strategy snapshot
+  inside the current session strategy folder.
+- in all cases: add this session's entry to the strategy changelog
+  (study_docs/strategy_changelog_paper.md) BEFORE monitoring starts — fill the strategy
+  version and the "Change vs. previous session" field (what changed and WHY; session_01 =
+  initial baseline). Leave the results fields for SESSION END. Newest entry at the top;
+  never edit or delete previous sessions' entries.
+
+Snapshots are Markdown documents.
+
+Example:
+
+sessions_paper/session_01/strategy/strategy_v01.md
+sessions_paper/session_02/strategy/strategy_v02.md
+
+Preserve all previous strategy versions.
+
+During the session:
+
+- trade only according to the documented strategy
+- do not modify the strategy during the session
+
+ACCOUNT PREPARATION
+
+Before monitoring starts, establish a clean, known starting state:
+
+1. Call trade_status. Confirm the account is flat (no open positions, no working
+   orders). If not flat, call trade_flatten and poll trade_status until flat.
+2. Reset the account to the fixed starting state: trade_reset (balance 1000, currency
+   USD, commission 0.075). This sets crypto leverage to 10:1 and applies a 0.075%
+   per-side commission so results include realistic trading costs.
+3. Call trade_status again and record the starting balance (should be 1000.00 USD).
+
+SESSION START TIME (09:00 Europe/Berlin gate)
+
+The live session opens at 09:00 Europe/Berlin. The agent is typically launched some time
+BEFORE 09:00 so it can prepare without time pressure. Therefore:
+
+- Do ALL preparation first, regardless of the current time: session selection, strategy
+  review/adoption + snapshot, the changelog strategy fields, account prep (flatten/reset),
+  and confirming indicators read reliably.
+- Do NOT begin MARKET ANALYSIS, the decision cadence, or place ANY trade before 09:00
+  Europe/Berlin. Determine the time from the exchange BAR TIMESTAMP, NOT the OS clock
+  (see TIMEKEEPING below).
+- If preparation finishes before 09:00, wait until 09:00 Europe/Berlin, then begin
+  monitoring. If the agent is launched at or after 09:00, begin as soon as preparation is
+  complete.
+- The 60-minute runtime is measured in MARKET/BAR time from the 09:00 open bar
+  (see TIMEKEEPING). Record the 09:00 open bar as the session "start time".
+
+TIMEKEEPING (IMPORTANT — the local clock is unreliable in this environment)
+
+- Do NOT use `TZ=Europe/Berlin date` or `sleep` durations to measure session time: the OS
+  clock runs fast (~1.7x) and `sleep` inherits it. The data feed is also faster than real
+  time and bursty. Neither is a reliable real-time clock.
+- The AUTHORITATIVE clock is the exchange BAR TIMESTAMP read via data_get_ohlcv. Derive the
+  09:00 anchor from the first closed 1m bar at/after the 09:00 open. Do NOT hardcode a unix
+  value — the anchor differs each day.
+- True Berlin time = 09:00 + (bar_unix - anchor_unix) / 60 seconds.
+- The last CLOSED bar is the highest-index bar minus 1 (the top bar is still forming).
+- Use short real `sleep` calls ONLY to pace polling between bars; decide "a new bar closed"
+  by the bar index/timestamp advancing, never by the OS clock.
+
+SESSION RULES
+
+- Runtime: 60 minutes of MARKET/BAR time from the 09:00 Europe/Berlin open bar (see SESSION
+  START TIME / TIMEKEEPING). End when the latest bar timestamp reaches anchor_unix + 3600
+  (the 10:00 bar). Preparation done before 09:00 does not count toward runtime.
+- Session objective: the agent's job is to MAKE A PROFIT. Trade actively to grow the
+  account and aim to reach +5% net (equity vs. the recorded starting balance) by the end of
+  the session. Profit-seeking IS the goal; capital preservation is NOT the objective, and
+  sitting flat is not a success in itself. Take the valid setups the strategy produces
+  rather than passing them up out of caution. +5% is a target, not a hard stop: reaching it
+  does not force the agent to stop, and whether to keep pressing for more, scale back, or
+  bank gains after +5% is the agent's own judgment.
+- Trade discipline still applies as HARD limits (they bound how much is risked, they are not
+  the goal): max 2% risk per trade, max one open position, no martingale, no revenge
+  trading. Skip a setup only when it genuinely fails the strategy's entry rules — not merely
+  to avoid risk. Report target attainment in the summary and changelog.
+- Starting balance: 1000 USD (set via trade_reset; confirmed from trade_status)
+- Maximum risk per trade: 2%
+- Leverage: 10x (account is configured 10:1)
+- Trading costs: 0.075% per-side commission (~0.15% round trip), applied by the broker.
+  Realized P&L from trade_status is already NET of fees — never add or subtract fees
+  yourself.
+- Maximum one open position
+- No martingale
+- No revenge trading
+
+MARKET ANALYSIS
+
+Use TradingView MCP observations only.
+
+Make decisions directly from live market observations.
+
+Do not use:
+
+- backtests
+- historical replay
+- simulations
+- external memory sources
+- historical data outside completed study sessions
+
+INDICATOR HANDLING
+
+If the strategy uses indicators, their values must be read directly from TradingView;
+never compute or substitute them from other sources.
+Before using an indicator, ensure it is available on the chart and can be read reliably.
+If an indicator cannot be read reliably, resolve the issue before continuing.
+
+ORDER EXECUTION MODEL
+
+These rules are fixed for every session and must not be changed by the strategy. They
+define how orders are placed, filled and recorded so that results stay comparable
+across sessions. The BROKER is the source of truth for fills and P&L.
+
+Execution tools:
+
+- trade_place  — place an order. Params: direction (buy/sell), qty (in BTC),
+  order_type (market/limit/stop), optional limit_price/stop_price, optional
+  take_profit and stop_loss (bracket prices). The active chart symbol is used by default.
+- trade_status — read balance, equity, realized/unrealized P&L, open positions,
+  working orders. This is how you observe fills — do not compute them yourself.
+- trade_close — close a position (by id, or all). trade_cancel — cancel a working order.
+- trade_flatten — cancel all working orders and close all positions (session end).
+
+Entry:
+
+- Enter with a MARKET order placed the moment the strategy's entry trigger is confirmed
+  on the closed trigger bar. The market order fills at the observed market price (≈ the
+  trigger-bar close). Attach the stop-loss and take-profit as brackets on the same
+  trade_place call (take_profit / stop_loss).
+- The recorded entry price is the ACTUAL fill price read back from trade_status, not the
+  intended price. Record it once the position appears.
+
+Stop-loss / take-profit:
+
+- SL and TP are real bracket orders held by the broker; the broker fills them when price
+  trades through the level. Do not police them yourself.
+- The recorded exit price and realized P&L are the broker's actual numbers from
+  trade_status — never computed.
+
+Time-stop:
+
+- The broker cannot do this; it is your responsibility. Count completed 1m bars since
+  entry from the OHLCV data. If the strategy defines a time-stop and neither bracket has
+  filled within it, close the position with trade_close (market) at/after the close of
+  that bar.
+
+Confirming fills and flat state (IMPORTANT):
+
+- trade_place, trade_close and trade_flatten return BEFORE the market order has actually
+  filled — a fill needs a price tick. After any entry, close, or flatten, poll
+  trade_status until the expected state is reached (position present after entry; zero
+  positions and zero working orders after close/flatten) before proceeding. Allow a few
+  seconds; re-poll.
+
+Entry commit:
+
+- As soon as a position is confirmed open via trade_status, write its row to the trade
+  log immediately (entry, stop-loss, take-profit, size from the order; close fields left
+  blank). See TRADE LOG for the schema and the immutability rule.
+
+Observation cadence:
+
+- Fill detection: poll trade_status (the broker tracks fills in real time). You do not
+  reconstruct fills from OHLCV bars.
+- Decision cadence while flat: re-evaluate roughly every closed 1m bar to hunt for
+  setups (this is a 1m scalper and must stay responsive). When no setup is present, keep
+  the log entry terse. While a position is open, monitor via trade_status plus the
+  time-stop bar count.
+
+AGENT BEHAVIOR
+
+The agent may:
+
+- enter trades
+- remain flat only when no valid setup exists
+- reject setups that fail the strategy's rules
+- avoid genuinely unfavorable conditions
+
+Remaining flat is acceptable only in the absence of a valid setup — it is not a goal in
+itself. When the strategy produces a valid signal within the risk limits, the agent should
+take it; the objective is to make a profit (see SESSION RULES).
+
+OUTPUTS
+
+Save the per-session outputs only inside the current session folder.
+
+Required outputs:
+
+1. Strategy snapshot
+2. Session log
+3. Trade log CSV
+4. Session summary
+
+Plus one cross-session file (NOT in the session folder): the strategy changelog at
+study_docs/strategy_changelog_paper.md — its strategy fields are written before
+monitoring (see ACTIVE STRATEGY) and its results fields are completed at SESSION END.
+
+SESSION LOG
+
+For each observation cycle record:
+
+- timestamp
+- market state
+- bias
+- observations
+- decision
+- rationale
+- confidence
+
+Confidence is the agent's own certainty in THIS cycle's decision (including a no-trade
+decision), rated at the moment it is made: low / medium / high, plus a half-sentence
+why. Record it live and never revise it afterwards — it is only meaningful as a
+pre-outcome self-assessment.
+
+TRADE LOG
+
+The trade log is a CSV created in the current session folder. Use exactly this header
+(canonical column order, fixed across all sessions):
+
+trade_id,timestamp_open,direction,intended_entry,fill_entry,stop_loss,take_profit,size_btc,notional_usd,risk_usd,confidence,timestamp_close,fill_exit,realized_pnl,r_multiple,exit_reason,outcome,notes
+
+Column notes:
+
+- intended_entry: the price your trigger implied (≈ trigger-bar close).
+- fill_entry: the ACTUAL entry fill price from trade_status.
+- fill_exit, realized_pnl: the broker's actual exit price and realized P&L from
+  trade_status (account currency USD). Filled in once, at exit.
+- r_multiple: realized_pnl expressed in units of the initial risk_usd.
+- exit_reason: take_profit | stop_loss | time_stop | session_end.
+- confidence: the agent's self-assessed certainty in the entry decision (low / medium /
+  high), set on entry; see SESSION LOG.
+
+The entry row is immutable once written. Only the close fields are appended once, at
+exit. No other retrospective modification of a logged trade is allowed.
+
+SESSION SUMMARY
+
+Include:
+
+- session number
+- start time
+- end time
+- runtime
+- starting balance (from trade_status at start)
+- ending balance (from trade_status at end)
+- session objective result: net % achieved and whether the +5% target was met
+- number of trades
+- market conditions
+- strategy used
+- trade review
+- risk review
+- weaknesses
+- improvements for the next session
+- strategy changes made before the session
+
+SESSION END
+
+After 60 minutes:
+
+- close any open position and cancel any working orders with trade_flatten
+- poll trade_status until the account is flat (zero positions, zero working orders)
+- read the final balance/equity from trade_status
+- finalize outputs
+- generate summary
+- complete this session's entry in study_docs/strategy_changelog_paper.md: fill the
+  results fields (start/end balance, net P&L in USD and %, number of trades, wins,
+  losses, win rate, avg/best/worst R) from the broker numbers and the trade log, write
+  the headline takeaway, and note the planned change for the next session. Do not touch
+  earlier entries.
+- terminate monitoring
