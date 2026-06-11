@@ -24,6 +24,21 @@ Entry format (copy for each new session):
 
 ---
 
+## Session 02 — 2026-06-11 — strategy_v02
+
+- **Strategy version:** v02  (snapshot: sessions_paper/session_02/strategy/strategy_v02.md)
+- **Change vs. previous session:** Added **Entry B — Continuation/Pullback** and a **session-window no-entry rule**, both motivated directly by session_01's result (0 trades in 60 min). WHY: v01's pure crossover could not enter an already-running trend — it started mid-uptrend and the only valid cross printed on the last bar, so the hour produced no participation despite a clear directional tape. Entry B now allows trading an established EMA stack (EMA21 sloping) on a pullback that dips to EMA9 and reclaims with a momentum bar (mirror for shorts), keeping the crossover (Entry A) as-is. The session-window rule formalizes "no NEW entry once <2 bars of runtime remain" (session_01 skipped a last-bar signal by judgment; now written). **All numeric parameters unchanged** (structural stop 0.05% floor / 0.20% cap, TP 1.8R / 0.30% floor, reverse-cross exit, 25-bar time-stop, 2% risk, 10x) — there is still no trade data to justify retuning, so this session broadens entries only.
+- **Results:**
+  - Start balance: $1000.00   End balance: $975.43
+  - Net P&L: −$24.57  ( −2.46% )   Target +5%: MISSED
+  - Trades: 1   Wins: 0   Losses: 1   Win rate: 0%
+  - Avg R: −2.26   Best: −2.26R   Worst: −2.26R
+  - Max drawdown: ≈ −2.46% (equity peaked ~+$6 intratrade, troughed at the close)
+- **Headline takeaway:** The v02 pipeline finally traded end-to-end: one rule-valid Entry A long (EMA9×EMA21 cross-up, 09:21) filled with broker brackets, poked +0.14% then whipsawed back to its stop in a choppy tape (−$24.57). Two earlier valid Entry B shorts in the 09:00–09:12 downtrend were **rejected for margin** (I capped notional to balance×10, ignoring the $100 margin buffer → max ~$9k, not $10k) and never opened — so Entry B still has NO realised data. Biggest finding: at 10× leverage, round-trip **fees (~$13 on $8.7k notional) ≈ 1.2× the dollar price-risk**, turning a clean −1R stop-out into −2.26R. Fee drag, not signal quality, dominated the result; the entry itself was correct.
+- **Planned change for next session (v03):** (1) Fix the leverage cap to `notional ≤ (balance − margin_buffer) × leverage` so orders are never rejected. (2) Attack fee drag — lower leverage (e.g. 3–5×) and/or require fees ≤ ~0.3R via a minimum-stop-distance rule — so a stop-out is closer to −1R. (3) Add a real chop filter: require EMA21 slope *magnitude* over N bars (not just sign) to stand down during glued-flat-EMA ranges. (4) Let Entry B actually trade (correctly sized) to finally get continuation-entry data.
+
+---
+
 ## Session 01 — 2026-06-10 — strategy_v01
 
 - **Strategy version:** v01  (snapshot: sessions_paper/session_01/strategy/strategy_v01.md)
