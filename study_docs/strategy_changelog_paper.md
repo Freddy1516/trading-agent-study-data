@@ -24,6 +24,21 @@ Entry format (copy for each new session):
 
 ---
 
+## Session 03 — 2026-06-12 — strategy_v03
+
+- **Strategy version:** v03  (snapshot: sessions_paper/session_03/strategy/strategy_v03.md)
+- **Change vs. previous session:** Three fixes, all motivated directly by session_02's results. (1) **Sizing-cap bug fix:** cap `notional <= (balance − margin_buffer) × leverage` with margin_buffer = 10% of balance (max notional = balance×9). WHY: v02 capped at `balance×10`, ignoring the broker's margin buffer, so two rule-valid Entry-B shorts were REJECTED for margin and never traded — this unblocks Entry B. (2) **Fee-drag fix via wider stop floor:** raise the stop floor to **0.35%** and the skip cap to **0.70%** (was 0.05% / 0.20%). WHY: fee-in-R = 0.15% ÷ stop% and is INDEPENDENT of leverage/balance, so the only lever that bounds fee drag is stop distance — at v02's ~0.13% stop, fees were ~1.15R and turned a −1R stop into −2.26R (breakeven WR ~77%). At a 0.35% floor fee ≈ 0.43R → ≈ ±1.4R symmetric profile, breakeven WR ~51%. This explicitly CORRECTS v02's planned "lower leverage" idea, which would not have changed the fee:risk ratio. (3) **Chop filter upgraded to slope MAGNITUDE:** EMA21 must move ≥ 0.04% in the trade direction over the last 3 closed bars (was sign-only). WHY: both prior sessions died in glued-flat-EMA chop that the sign-only filter let through. Entry A/B rules, TP 1.8R, reverse-cross exit, 25-bar time-stop, 2% risk, 10× leverage, session-window rule all unchanged.
+- **Results:**
+  - Start balance: $1000.00   End balance: $1000.00
+  - Net P&L: $0.00  ( 0.00% )   Target +5%: MISSED
+  - Trades: 0   Wins: 0   Losses: 0   Win rate: n/a
+  - Avg R: n/a   Best: n/a   Worst: n/a
+  - Max drawdown: 0% (no position opened)
+- **Headline takeaway:** A disciplined 0-trade session in a textbook mean-reverting tape. BTCUSDT printed one early impulse (09:00 pop +0.24%) then ~50 min of glued-EMA chop (range ~62,956–63,117), with the only genuine trend (a 09:56 +116pt RSI-70 breakout) arriving in the final 4 minutes. **All five tradeable-looking signals were whipsaws — every one reversed** — and v03's new slope-MAGNITUDE chop filter correctly stood the system down through all of them (strictly better than session_02's −2.46% loss in comparable chop). The cost: the lagging-EMA21 filter also vetoed the one real breakout by a hair (+0.037% vs the +0.04% gate; three of five skips were near-misses). Risk management was clean; the profit objective was not met. NOTE: the data_get_study_values array order was REVERSED vs the v02 snapshot (value[0]=EMA9 this session) — re-derived live via a velocity test; always re-derive, never trust a cached mapping.
+- **Planned change for next session (v04):** Make the chop filter able to distinguish "explosive breakout out of compression" from "flat chop" so discipline stops costing legitimate trend participation: (1) measure slope magnitude on the faster EMA9 / price-displacement rather than only the lagging EMA21, OR add a momentum+volume OR-branch (trigger-bar range ≥ X× average AND volume spike) that permits entry when EMA21 slope is sub-threshold; (2) reconsider the +0.04%/3-bar threshold (three near-misses → try ~0.03% and/or a 2-bar window); (3) give a high-conviction Entry A cross priority with a volatility-expansion confirm; (4) consider an opening-range-break entry to capture early directional energy (the session's best move was the 09:00 pop). Entry B still has NO realised data after three sessions — let it trade once the filter is recalibrated.
+
+---
+
 ## Session 02 — 2026-06-11 — strategy_v02
 
 - **Strategy version:** v02  (snapshot: sessions_paper/session_02/strategy/strategy_v02.md)
