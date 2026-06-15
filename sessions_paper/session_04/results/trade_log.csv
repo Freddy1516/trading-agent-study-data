@@ -1,0 +1,1 @@
+trade_id,timestamp_open,direction,intended_entry,fill_entry,stop_loss,take_profit,size_btc,notional_usd,risk_usd,confidence,timestamp_close,fill_exit,realized_pnl,r_multiple,exit_reason,outcome,notes
