@@ -1,57 +1,75 @@
-# Active Strategy (Paper) — EMA9/EMA21 Trend-Follow + Continuation Entry (BINANCE:BTCUSDT 1m)
+# Active Strategy (Paper) — EMA9/EMA21 Trend-Follow + Continuation/Breakout (BINANCE:BTCUSDT 1m)
 
-Version: v04 (extends v03 — upgrades the regime gate so an explosive breakout out of
-compression can trade even when the lagging EMA21 slope is sub-threshold; lowers the
-established-trend slope threshold 0.04%→0.03%; persists the indicator-mapping velocity
-test. Entries A/B momentum rules, stop band, TP, exits, sizing, session window unchanged.)
+Version: v05 (extends v04 — the headline rebuild of the REGIME GATE so it measures trend
+strength on the TREND INTO the pullback, not on the trigger/pullback bar itself; adds a
+no-retrace continuation entry (Entry C); fixes the self-inflating expansion denominator;
+loosens the EMA9-touch tolerance. Stop band, TP, exits, sizing, session window, velocity-test
+mapping unchanged.)
 Symbol: BINANCE:BTCUSDT — Timeframe: 1m
 Execution: live TradingView Paper Trading via trade_* tools.
 This file is DOCUMENTATION the agent reads and acts on with its own judgment.
 
-## What changed vs v03 (and WHY)
+## What changed vs v04 (and WHY)
 
-v03 was measured in a textbook mean-reverting hour: its slope-MAGNITUDE chop filter
-correctly stood the system down through 5/5 whipsaws (strictly better than v02's −2.46%
-loss in comparable chop), but the SAME lagging-EMA21 gate also vetoed the session's one
-genuine breakout — the 09:56 +116pt RSI-70 bar — by a hair (+0.037% vs the +0.04% gate),
-and three of five skips were sub-threshold near-misses. Net result: 0 trades, profit
-mandate missed, and Entry B STILL has no realised data after three sessions. The core
-defect is structural: a 21-period EMA cannot move fast enough over 3 bars at the START of
-a fresh impulse out of a long flat range, so a filter tuned to kill chop also kills the
-birth of legitimate trends. v04 fixes exactly that, surgically:
+v04 was the third straight 0-trade session (sessions 01, 03, 04 all 0 trades; the only ever
+trade was v02's single −2.26R fee-dominated loss). v04's stress test produced a DECISIVE,
+repeatable finding: **the regime gate is anti-correlated with the Entry-B pullback it is
+supposed to gate.** Entry B arms on a counter-trend pullback to EMA9. That same pullback
+(i) flattens the 3-bar EMA21 slope below the magnitude threshold → kills branch-a, AND
+(ii) reverses EMA9's short-term direction against the trade → kills branch-b's fast-line
+sub-test. So at the exact bar Entry B arms, BOTH gate branches fail. Confirmed on FOUR valid
+Entry-B structures in session_04 (09:05, 09:15, 09:21, 09:52), each blocked solely by the
+gate. Entry B therefore has NO realised data after four sessions. Two secondary flaws:
+branch-b's 1.5×-style range test used a trailing MEAN that the expansion bars themselves
+inflate (3 near-misses), and the pullback-to-EMA9 touch requirement was too strict for fast
+trends (shallow ~5–6pt misses, and non-retracing grinds had no entry path at all). v05 fixes
+exactly these, per the documented session_04 → v05 plan:
 
-1. **UPGRADE — regime gate becomes an OR of two branches (the headline change).** The old
-   single condition ("EMA21 slope magnitude ≥ X over 3 bars") is replaced by a gate that
-   passes if EITHER (a) the established-trend branch OR (b) a NEW breakout-expansion branch
-   holds (see Bias/Regime). Branch (b) lets a compression breakout fire on a decisive,
-   range-expanding momentum bar with fast-line (EMA9) agreement, even while EMA21 is still
-   catching up. WHY: this is precisely the "explosive breakout vs flat chop" distinction
-   session_03 identified — it restores trend participation without re-opening the chop door,
-   because flat-chop bars have small ranges and indecisive closes and cannot satisfy (b).
+1. **REBUILD — regime gate is measured OFF the trigger bar (the headline change).** Branch-a
+   now passes if EITHER (a1) the EMA21 slope INTO the pullback — a 3-bar slope window ENDING
+   2 bars BEFORE the trigger (EMA21[t−2] vs EMA21[t−5]) — meets the magnitude threshold, OR
+   (a2) the EMA9–EMA21 SEPARATION at the trigger ≥ 0.06% of price (a live trend keeps the fast
+   line meaningfully separated from the slow line even during a shallow pullback). WHY: a normal
+   pullback no longer erases the regime read, because we read the trend that PRECEDED the dip,
+   or the standing EMA separation — neither of which the pullback destroys. This is the single
+   change meant to finally let Entry B trade.
 
-2. **TUNE — established-trend slope threshold 0.04% → 0.03% per 3 bars.** WHY: three v03
-   near-misses (+0.037%, +0.022%, +0.016%) clustered just under the gate; 0.03% still rejects
-   the genuinely flat cases (0.016/0.022) but stops vetoing mild-but-real trends by a hair.
-   Branch (a) remains the "sustained mild trend" path; branch (b) the "fresh explosive" path.
+2. **DROP — branch-b's EMA9-direction sub-test is removed.** WHY: it is definitionally violated
+   by a pullback/reclaim bar and was the second of the two branch-b vetoes. Branch-b is now
+   purely a volatility-expansion + decisive-close test.
 
-3. **PERSIST — indicator-mapping velocity test written into the indicator section.** WHY:
-   session_03 found data_get_study_values array order REVERSED vs the prior snapshot's note;
-   the mapping must be re-derived live every session, never assumed.
+3. **FIX — branch-b's expansion denominator is the MEDIAN range of the prior 10 closed bars
+   (not the mean), multiple lowered 1.8× → 1.5×.** WHY: the median is robust to the very
+   expansion bars that signal a move (which inflate a trailing mean), so a genuine impulse is
+   no longer measured against an average it just lifted.
 
-4. **Everything else identical to v03:** Entry A (crossover) & Entry B (continuation)
-   momentum/structure rules, fee-survival stop floor 0.35% / skip cap 0.70%, TP 1.8R / 0.30%
-   floor, reverse-cross exit, 25-bar time-stop, 2% risk, 10× leverage, margin-aware sizing
-   cap (balance×9), session-window no-entry rule. Only the regime gate moved.
+4. **ADD — Entry C: no-retrace continuation (flag/break-of-prior-bar-extreme).** WHY: strong
+   grinds (session_04's 09:10→66000 rally, the post-09:32 down-leg) made shallow or no pullback
+   to EMA9, so cross-only Entry A (fires once, then gone) and pullback-only Entry B left a clean
+   sustained trend with NO entry path. Entry C joins a gate-confirmed established trend on a
+   break of the prior bar's extreme out of a brief pause (a flag), with a momentum close — never
+   a vertical chase (a pause bar must precede the break; RSI exhaustion still vetoes).
 
-## Rationale
+5. **LOOSEN — EMA9-touch tolerance for Entry B: a "touch" = the bar's low (long) comes within
+   0.05% of price of EMA9 (≈ 33pt at 66k), mirror for shorts.** WHY: session_04's shallow dips
+   missed EMA9 by ~5–6pt and were rejected; the fast line is an approximate magnet, not a line
+   to the tick.
 
-Simple, readable, mechanical trend-follow. Go with the trend on a fresh EMA cross (Entry A)
-OR on a pullback that holds the stack and reclaims with momentum (Entry B). A setup may
-proceed only if the regime gate confirms a real directional environment — either a sustained
-EMA21 slope (branch a) OR a decisive volatility-expansion breakout bar with EMA9 agreement
-(branch b). Fee-survival stop floor + fixed 1.8R fee-aware target keep the per-trade R
-profile roughly symmetric (≈ ±1.4R). The job is to MAKE A PROFIT: take the valid setups the
-gate produces; stand down only in genuine chop.
+6. **Everything else identical to v04:** fee-survival stop floor 0.35% / skip cap 0.70%,
+   TP 1.8R / 0.30% floor, reverse-cross exit, 25-bar time-stop, 2% risk, 10× leverage,
+   margin-aware sizing cap (balance×9), session-window no-entry rule, mandatory velocity-test
+   indicator mapping.
+
+## Design intent (participation mandate)
+
+The objective is to MAKE A PROFIT and to PARTICIPATE. Four sessions, one trade. The protocol is
+explicit: sitting flat is not success; take the valid setups the strategy produces. v05
+deliberately WIDENS participation (decoupled gate, looser touch, new breakout entry) while
+keeping every HARD risk limit intact (2% risk, one position, 0.70% stop cap → skip, fee-survival
+floor, no martingale, no revenge trading). The anti-chop protection still exists — it now lives
+in the regime gate measured CORRECTLY (pre-pullback slope OR live EMA separation OR a true
+median-based expansion), so glued-flat chop (tight EMA separation, no expansion, no prior slope)
+still fails the gate; we have stopped letting a pullback masquerade as chop.
 
 ## Indicators (read LIVE from TradingView — never computed)
 
@@ -64,33 +82,39 @@ Reliability handling (two studies share the display name "Moving Average Exponen
   9 vs 21), NOT by name. data_get_study_values returns EMAs in chart_get_state order; bind
   value[i] to the entity at chart position i, then label by that entity's length.
 - **Velocity cross-check (MANDATORY each session before the first trade):** read study values
-  on two consecutive bars; the EMA that moves MORE per bar is EMA9 (faster). Confirm it equals
-  the entity-length mapping. If they disagree, trust the velocity test and re-bind. In v03 the
-  array order was reversed vs the prior note — NEVER trust a cached mapping.
+  across consecutive bars spanning a DECISIVE move; the EMA that moves MORE per bar is EMA9
+  (faster). Confirm it equals the entity-length mapping. In sessions 03 AND 04 the array order
+  was REVERSED vs the prior note (value[0]=EMA9). NEVER trust a cached mapping; a small-move
+  velocity test can mislead — a large directional move is the arbiter.
 - Entity IDs are session-specific — RE-DERIVE each session.
 - data_get_study_values returns EU-formatted numbers ("65.818,86" = 65818.86) — parse accordingly.
 - After adding/changing any study, wait ~4s before reading; values populate on a delay.
 - Study values reflect the LIVE (forming) bar. For closed-bar logic, read right after a new
   bar opens (the just-closed bar's value is then ≈ fixed) and track the series across cycles
-  to get "one/two/three bars ago".
+  to get "one/two/three/… bars ago".
 - Do not trade on an unreadable indicator — resolve first.
 
 ## Bias / Regime
 
 - Bullish stack: EMA9 > EMA21 ; Bearish stack: EMA9 < EMA21
-- **Regime gate (anti-chop) — passes if EITHER branch holds, evaluated on the CLOSED trigger bar:**
-  - **(a) Established-trend branch (sustained slope):**
-    - LONG: (EMA21_now − EMA21_3bars_ago) / price ≥ +0.03%.
-    - SHORT: (EMA21_now − EMA21_3bars_ago) / price ≤ −0.03%.
-  - **(b) Breakout-expansion branch (fresh impulse out of compression):** ALL of —
-    - Range expansion: trigger-bar range (high − low) ≥ 1.8 × the average range (high−low) of
-      the prior 10 closed bars (raw OHLCV price data — not an indicator).
+- **Regime gate (anti-chop) — passes if EITHER branch (a) OR branch (b) holds.** Let t = the
+  CLOSED trigger bar; "[t−k]" = the value k closed bars before t.
+  - **(a) Established-trend branch — measured OFF the trigger bar (passes if a1 OR a2):**
+    - **(a1) Pre-pullback slope:** 3-bar EMA21 slope ENDING 2 bars before the trigger.
+      LONG:  (EMA21[t−2] − EMA21[t−5]) / price ≥ +0.03%.
+      SHORT: (EMA21[t−2] − EMA21[t−5]) / price ≤ −0.03%.
+    - **(a2) Live EMA separation:** the standing trend strength at the trigger.
+      LONG:  (EMA9[t] − EMA21[t]) / price ≥ +0.06%.
+      SHORT: (EMA9[t] − EMA21[t]) / price ≤ −0.06%.
+  - **(b) Breakout-expansion branch — fresh impulse out of compression (ALL must hold):**
+    - Range expansion: trigger-bar range (high − low) ≥ 1.5 × the **MEDIAN** range (high−low)
+      of the prior 10 closed bars (raw OHLCV — median, not mean; robust to self-inflation).
     - Decisive directional close: LONG → close ≥ high − 0.33×range (top third);
       SHORT → close ≤ low + 0.33×range (bottom third).
-    - Fast-line agreement: LONG → EMA9_now > EMA9_2bars_ago; SHORT → EMA9_now < EMA9_2bars_ago.
-  - If NEITHER branch holds → chop / no genuine direction → NO trade (both entries).
-  - Note: a setup that only qualifies via (b) but whose structural stop > 0.70% of price is
-    still SKIPPED by the stop cap below (too-volatile breakout = poor location).
+    - (No EMA9-direction sub-test — removed in v05.)
+  - If NEITHER branch holds → chop / no genuine direction → NO trade (all entries).
+  - Stop-cap note: a setup that only qualifies via (b) but whose structural stop > 0.70% of
+    price is still SKIPPED by the stop cap below (too-volatile breakout = poor location).
 
 ## Entry A — Crossover (evaluated on a CLOSED 1m trigger bar)
 
@@ -98,43 +122,75 @@ Fires only on the bar where the cross actually occurs.
 
 LONG — all must hold:
 1. Cross up: prior closed bar EMA9 <= EMA21, trigger bar EMA9 > EMA21.
-2. **Regime gate passes (branch a OR branch b), LONG direction.**
+2. **Regime gate passes (branch a OR b), LONG direction.**
 3. Momentum: trigger bar closes GREEN (close > open) AND close > EMA9.
 4. RSI14 < 75 (skip exhaustion).
 
 SHORT — mirror:
 1. Cross down: prior bar EMA9 >= EMA21, trigger bar EMA9 < EMA21.
-2. **Regime gate passes (branch a OR branch b), SHORT direction.**
+2. **Regime gate passes (branch a OR b), SHORT direction.**
 3. Momentum: trigger bar closes RED (close < open) AND close < EMA9.
 4. RSI14 > 25.
 
-## Entry B — Continuation / Pullback (evaluated on a CLOSED 1m trigger bar)
+## Entry B — Continuation / Pullback to EMA9 (evaluated on a CLOSED 1m trigger bar)
 
 For an ALREADY-established trend (no fresh cross this bar). Complements Entry A.
 
 LONG continuation — all must hold:
 1. Established bullish stack: EMA9 > EMA21 on the trigger bar AND already > EMA21 on the
    prior closed bar (NOT a just-now cross — that is Entry A's job).
-2. **Regime gate passes (branch a OR branch b), LONG direction.**
-3. Pullback occurred: within the last 3 closed bars (incl. trigger), price dipped to the
-   fast line — the LOW of the trigger bar or one of the 2 prior bars was <= EMA9 — while the
-   trend stayed intact (no closed bar in that window CLOSED below EMA21).
+2. **Regime gate passes (branch a OR b), LONG direction.**
+3. Pullback occurred (with v05 touch tolerance): within the last 3 closed bars (incl. trigger),
+   the LOW of the trigger bar or one of the 2 prior bars came **within 0.05% of price of EMA9**
+   — i.e., low <= EMA9 + 0.05%×price — while the trend stayed intact (no closed bar in that
+   window CLOSED below EMA21).
 4. Reclaim with momentum on the trigger bar: closes GREEN (close > open) AND close > EMA9.
 5. RSI14 < 75.
 
 SHORT continuation — mirror:
 1. Established bearish stack: EMA9 < EMA21 on trigger AND prior closed bar.
-2. **Regime gate passes (branch a OR branch b), SHORT direction.**
-3. Pullback: within the last 3 closed bars a HIGH was >= EMA9, no closed bar CLOSED above EMA21.
+2. **Regime gate passes (branch a OR b), SHORT direction.**
+3. Pullback: within the last 3 closed bars a HIGH came within 0.05% of price of EMA9
+   (high >= EMA9 − 0.05%×price); no closed bar CLOSED above EMA21.
 4. Reclaim: trigger bar closes RED (close < open) AND close < EMA9.
 5. RSI14 > 25.
 
 One entry per pullback: after a continuation trade exits, require a FRESH pullback (a new dip
-touching EMA9 after price has moved away from it) before another Entry-B trade in the same
+to the EMA9 zone after price has moved away from it) before another Entry-B trade in the same
 trend. Do not stack into the same pullback.
 
-Entry priority / dedupe: on a given closed bar, if Entry A fires, take it as the cross trade;
-otherwise evaluate Entry B. Never two entries on one bar; max one open position.
+## Entry C — No-retrace continuation / flag-break (evaluated on a CLOSED 1m trigger bar)  [NEW v05]
+
+For a gate-confirmed established trend that does NOT retrace to EMA9 (the no-entry-path gap from
+session_04). Joins on a break of the prior bar's extreme out of a brief pause — a flag-break,
+never a vertical chase.
+
+LONG — all must hold:
+1. Established bullish stack: EMA9 > EMA21 on the trigger bar AND prior closed bar (not a fresh
+   cross). Price trading ABOVE EMA9 region (this is the path for trends that did NOT dip to EMA9
+   — if a pullback-to-EMA9 occurred, that is Entry B's job; A > B > C priority handles dedupe).
+2. **Regime gate passes (branch a OR b), LONG direction.**
+3. Flag-break: trigger bar CLOSE > the HIGH of the prior closed bar (breaks the prior bar's
+   extreme in the trend direction).
+4. Pause-before-break (anti-chase): at least ONE of the 2 prior closed bars was a PAUSE —
+   its range <= the MEDIAN range of the prior 10 closed bars, OR it closed against the trend
+   (red, for a long). This makes the setup a flag/consolidation break, not a chase of a
+   vertical run.
+5. Momentum: trigger closes GREEN (close > open) AND close > EMA9.
+6. RSI14 < 75 (skip exhaustion).
+
+SHORT — mirror (stack bearish both bars; close < prior bar LOW; a pause bar in the prior 2;
+close RED and < EMA9; RSI14 > 25).
+
+One entry per leg: after an Entry-C trade exits, do NOT re-enter Entry C on the immediately
+following bars — require an intervening PAUSE bar or a pullback toward EMA9 (a fresh flag)
+before another Entry-C in the same trend. Do not pyramid a vertical move.
+
+## Entry priority / dedupe
+
+On a given closed bar, evaluate in order and take the FIRST that fires: **Entry A (fresh cross)
+→ Entry B (pullback reclaim) → Entry C (flag-break)**. Never two entries on one bar; max one
+open position.
 
 ## Order placement
 
@@ -207,12 +263,12 @@ read back from trade_status.
 
 ## Known Limitations (revisit next session)
 
-- Branch (b) thresholds (1.8× range expansion, top/bottom-third close, EMA9 2-bar agreement)
-  are first guesses — measure whether (b) catches real breakouts without admitting chop.
+- a2 EMA-separation threshold (0.06%/≈40pt at 66k) and a1's 2-bar offset are first estimates —
+  measure whether they admit real trends without re-opening chop.
+- Entry C is brand-new and unvalidated; watch for chasing despite the pause-bar guard.
+- The 0.05% EMA9-touch tolerance for Entry B is a first guess — measure whether it arms real
+  pullbacks without arming noise.
 - The 0.35% stop floor is fee-survival, not structural — can sit beyond the real swing; the
   reverse-cross exit is meant to cut first.
-- Entry B still has NO realised data after three sessions — the v04 gate should finally let it
-  (or a breakout-branch entry) trade; measure it.
-- No mechanism to take a piece of a clean trend that arrives in the final ~2 bars (session
-  window correctly blocks it, but the profit cost is real).
-- Single timeframe; no higher-TF confirmation. Slope thresholds and 1.8R still thin on data.
+- Single timeframe; no higher-TF confirmation. 1.8R target and slope/separation thresholds
+  still thin on data — v05 should finally generate the realised trades to calibrate them.
