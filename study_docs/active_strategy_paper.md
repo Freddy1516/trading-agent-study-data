@@ -1,94 +1,115 @@
 # Active Strategy (Paper) — EMA9/EMA21 Trend-Follow + Continuation/Breakout + Range-Fade (BINANCE:BTCUSDT 1m)
 
-Version: v06 (extends v05). Two evidence-driven moves, both forced by 5 sessions of data
-(2 trades ever, both losses; chop dominated 4 of 5 sessions): **(1) make the existing TREND
-gate physically reachable and spike-proof** — recalibrate branch-a to the slope/separation
-values 1m EMAs actually reach, and require one bar of follow-through before a branch-b breakout
-can fire; **(2) add a regime-appropriate COUNTER-TREND entry (Entry D — range-fade)** for the
-chop regime that has dominated the study, since v05 proved trend-breakout-in-chop is a losing
-read and "fade the rejected extreme back to mid" was the profitable one. Stop band, sizing,
-session window, time-stop, velocity-test mapping unchanged.
+Version: v07 (extends v06). The study now has **6 sessions / 4 trades, ALL losses**, and a
+single dominant fact: **this 1m BTC tape mean-reverts (≈6/6 sessions); breakout-chasing loses
+and fading rejected extremes is the read that keeps working.** v07 makes three evidence-forced
+moves: **(1) PROMOTE + actually arm Entry D (range-fade) as the PRIMARY chop tool** — v06's fade
+never armed because its gates were too strict; loosen them so real rejections trigger without
+catching breakouts; **(2) add an ANTI-EXHAUSTION / LOCATION gate to the branch-b breakout trend
+entries** — both session_06 shorts and the session_05 short shorted INTO the lows at stretched RSI
+and were reverted; require breaks to have ROOM to run; **(3) directly attack FEE DRAG** — raise the
+stop floor to 0.40% (lowers fee-in-R) and add absolute TP-distance floors so a win clearly clears
+the ~0.15% round-trip. Plus a formalized fill-based bracket rule and a small Entry-A fresh-cross fix.
+All HARD risk limits unchanged.
 Symbol: BINANCE:BTCUSDT — Timeframe: 1m
 Execution: live TradingView Paper Trading via trade_* tools.
 This file is DOCUMENTATION the agent reads and acts on with its own judgment.
 
-## What changed vs v05 (and WHY)
+## What changed vs v06 (and WHY)
 
-v05's one trade (T1, an Entry-A short on a branch-b expansion bar that broke the prior swing low)
-was whipsawed back within ~5 bars and cut for −0.78R. The decisive v05 finding: **the regime gate
-filters one-bar STRENGTH but not regime TYPE.** Its only ever-passing branch (branch-b expansion)
-fires precisely on the violent single-bar impulses that, in a reverting tape, immediately reverse —
-so it is structurally biased toward selling bottoms / buying tops in chop. Meanwhile branch-a was
-**physically unreachable on 1m** (measured this study: EMA9–EMA21 separation max ≈0.03% vs the
-0.06% a2 gate; 3-bar EMA21 slope ≈0.02% vs the 0.03% a1 gate) → branch-a contributed nothing and
-branch-b carried the whole gate. Worst of both: it MISSED steady grinds and CAUGHT reverting spikes.
-And chop has dominated 4 of 5 sessions. v06 fixes exactly these, per the documented session_05 → v06
-plan:
+v06's recalibrated gate finally produced trades (2 shorts) — both **directionally right on entry,
+both losses** to relentless mean-reversion. T1 (Entry C, −0.49R) broke 65556 to new lows on a 138pt
+expansion bar, then the breakdown stalled into dead chop, retraced to entry and ground to the 25-bar
+time-stop ~flat on price where **round-trip fees (~$8.6) dominated**. T2 (Entry B short, −0.89R)
+ran to +$12.80 then fully reversed back above entry and was cut on the reverse-cross. Both shorted
+into the session lows; every down-leg was bought back. **The diagnosis has shifted: it is no longer
+"the gate won't let me trade" (fixed in v06) but "the gate lets me trade impulses that revert, and
+fees punish the trades that go nowhere."** Entry D (the regime-appropriate fade) **never armed** —
+chop stayed mid-range. v07 attacks exactly these, per the documented session_06 → v07 plan:
 
-1. **RECALIBRATE branch-a to values 1m EMAs actually reach (so branch-a can contribute).**
-   - a2 (live EMA9–EMA21 separation at trigger): **0.06% → 0.03%** of price.
-   - a1 (pre-pullback 3-bar EMA21 slope ending t−2): **0.03% → 0.018%** of price per 3 bars.
-   WHY: the measured ceilings this study are ~0.03% separation and ~0.02% slope; the old gate was
-   above the physical range so branch-a never passed. 0.018% / 0.03% sit at the observed top of the
-   real-trend range while still rejecting genuinely glued-flat chop (separation ≈0, slope ≈0).
+1. **PROMOTE + ARM Entry D — range-fade is now the PRIMARY chop tool (HEADLINE).** Chop has
+   dominated ~6/6 sessions and v05/v06 both showed fading the rejected extreme back to mid was the
+   profitable read, yet v06's fade never triggered. Loosen the gates so genuine rejections arm it,
+   without catching breakouts:
+   - Range-validity band: **0.15–0.55% → 0.12–0.60%** of price (admit slightly tighter / wider
+     real ranges; many study ranges sat ~0.2–0.4%).
+   - Flatness confirm: **|EMA9−EMA21| ≤ 0.05% → ≤ 0.06%** of price.
+   - RSI room gate: **≥55 / ≤45 → ≥52 / ≤48** (a range top often only reaches RSI ~55–62; the old
+     55 gate was likely blocking real rejections).
+   - Rejection close-portion: **lower/upper half (0.5×range) → 0.45×range** (close in the lower/upper
+     55% of the bar still counts as a rejection wick).
+   - Keep the ≥1R-to-mid reward check AND add an absolute TP floor (see #3). Poke tolerance, 15-bar
+     window, 12-bar fade time-stop, range-break invalidation, one-fade-per-extreme all unchanged.
 
-2. **ANTI-SPIKE follow-through on branch-b breakout entries (the headline trend fix).** A setup that
-   qualifies ONLY via branch-b (expansion) now ALSO requires the trigger bar to be the **2nd
-   consecutive close in the trade direction** — i.e. the prior closed bar ALSO closed in the trade
-   direction (long: both green; short: both red). WHY: T1's exact failure and the whole reverting
-   hour were LONE single-bar spikes; demanding one bar of directional follow-through means an
-   isolated impulse that reverts the next bar can no longer trigger a breakout entry. (Setups that
-   pass via branch-a do not need this — branch-a already encodes a sustained trend.)
+2. **ANTI-EXHAUSTION / LOCATION gate on branch-b breakout trend entries (HEADLINE).** Both
+   session_06 shorts (and session_05's) fired on breaks INTO the lows at stretched RSI and reverted.
+   A breakout entry must have ROOM to run, not be selling an exhausted flush / buying a blow-off top:
+   - A trend entry (A/B/C) that qualifies **via branch-b (expansion)** now requires the trigger-bar
+     **RSI14 to leave room in the trade direction: SHORT → RSI14 ≥ 35 ; LONG → RSI14 ≤ 65.** (This is
+     stricter than the generic 25/75 exhaustion gate and applies specifically to fresh breakouts,
+     which are the ones that overshoot.) An impulse that has already driven RSI < 35 (or > 65) is
+     treated as exhausted into support/resistance and SKIPPED.
+   - WHY: directly removes v06/v05's exact failure mode — "shorted the bottom / would buy the top."
+     Branch-a (established-trend) entries are exempt: a sustained grind legitimately runs RSI
+     to an extreme and is the trend, not a flush.
 
-3. **LOWER branch-b multiple 1.5× → 1.3× (MEDIAN anchor kept).** WHY: steady grinds printed 33–41pt
-   bars while branch-b only admitted 78–91pt spikes; 1.3× of the robust median range lets genuine
-   grinds participate — and the new follow-through filter (#2) prevents this from re-admitting traps.
+3. **DIRECTLY ATTACK FEE DRAG (HEADLINE).** Fee-in-R = round-trip-fee% ÷ stop% and is independent
+   of leverage/balance — the only levers are stop distance and the win's R. T1 died because price
+   went nowhere and ~0.15% round-trip fees turned a breakeven-on-price exit into ≈−0.5R.
+   - **Raise the fee-survival stop floor 0.35% → 0.40%** → fee-in-R drops ≈0.43R → ≈0.375R.
+   - **Absolute TP-distance floors (a win must clearly clear the round trip):** trend entries A/B/C
+     TP distance **≥ 0.50% of price** (≈ 3.3× round trip; 1.8×0.40% = 0.72% already satisfies this);
+     Entry D TP (range_mid) distance **≥ 0.30% of price** (≈ 2× round trip) — if the range is too
+     tight to give that, SKIP. The skip-cap stays 0.70%.
 
-4. **ADD Entry D — range-fade (the chop-regime entry; the regime-appropriate addition).** WHY: the
-   single most repeated cross-session fact is that the tape mean-reverts (4/5 sessions); v05 showed
-   every range extreme bounced and that fading them, not chasing breakouts, was the profitable read.
-   Entry D is a DEFINED-RISK mean-reversion entry that is evaluated **only when the trend gate FAILS
-   both branches** (explicitly the chop regime) and a clean horizontal range has formed: fade a bar
-   that pokes a range extreme and CLOSES back inside with a rejection, targeting the range midpoint,
-   stop just beyond the rejected extreme. Trend entries and the fade are mutually exclusive by regime
-   → clean attribution of which mode traded.
+4. **Compute SL / size / brackets off the ACTUAL FILL from trade_status (formalized rule).** v06's
+   T2 bug: SL was first computed off the intended entry, not the (lower) actual fill, briefly
+   implying 2.5% risk. RULE: place the market order, poll trade_status for the real fill, compute
+   the structural stop / TP / size from THAT fill, and if the fill slipped enough to move risk
+   materially (> ~0.1R) re-place the brackets to the fill-based levels. Never leave a bracket that
+   implies > 2% risk.
 
-5. **Everything else identical to v05:** indicator mapping + mandatory velocity test, fee-survival
-   stop floor 0.35% / skip cap 0.70%, trend TP 1.8R / 0.30% floor, reverse-cross exit (trend trades),
-   25-bar time-stop (trend trades), 2% risk, 10× leverage, margin-aware sizing cap (balance×9),
-   session-window no-entry rule, EU number parsing, ~4s settle after study changes.
+5. **Entry A fresh-cross: read branch-b expansion on the trigger bar OR the bar immediately before
+   the cross.** v06 vetoed a valid fresh cross because the expansion impulse printed one bar earlier.
+   For Entry A only, branch-b's "range expansion + decisive close + follow-through" may be satisfied
+   by the trigger bar **or** by bar [t−1] (the impulse that produced the cross). Branch-a unchanged.
+
+6. **Everything else identical to v06:** recalibrated branch-a (a1 0.018% / a2 0.03%), branch-b
+   follow-through (2nd consecutive same-direction close), branch-b 1.3× MEDIAN multiple, Entry A/B/C
+   structure, trend TP 1.8R, reverse-cross exit (trend trades), 25-bar trend / 12-bar fade time-stop,
+   2% risk, 10× leverage, margin-aware sizing cap (balance×9), session-window no-entry rule, EU number
+   parsing, mandatory velocity-test indicator mapping, ~4s settle after study changes.
 
 ## Design intent (participation mandate)
 
-The objective is to MAKE A PROFIT and to PARTICIPATE. Five sessions, two trades, both losses, mostly
-because the system could only act in the regime (clean trend) that almost never showed up, and when
-it did act it chased spikes in chop. v06 deliberately broadens participation into the regime that
-actually dominates (Entry D fades chop) AND makes the trend path reachable+spike-proof, while keeping
-every HARD risk limit intact (2% risk, one position, 0.70% stop cap → skip, fee-survival 0.35% floor,
-no martingale, no revenge trading). Anti-chop protection for the TREND entries still lives in the
-gate; the chop regime itself is now traded deliberately and with defined risk via Entry D rather than
-left on the table.
+The objective is to MAKE A PROFIT and to PARTICIPATE. Six sessions, four trades, all losses — the
+system has been acting mainly in the regime (impulsive breakouts) that this tape punishes, while the
+regime that dominates (mean-reverting chop) has been traded ZERO times because the fade never armed.
+v07 deliberately shifts the weight onto the fade (Entry D) — the higher-expectancy read in this tape —
+arms it, protects the trend breakouts against the reversion failure mode, and cuts fee drag, while
+keeping every HARD risk limit intact (2% risk, one position, 0.70% stop cap → skip, fee-survival
+0.40% floor, no martingale, no revenge trading).
 
 ## Indicators (read LIVE from TradingView — never computed)
 
 - EMA9  = "Moving Average Exponential", length 9, source close   (fast line)
 - EMA21 = "Moving Average Exponential", length 21, source close  (slow line)
-- RSI14 = "Relative Strength Index", length 14                   (sanity / fade gate)
+- RSI14 = "Relative Strength Index", length 14                   (sanity / fade / room gate)
 
 Reliability handling (two studies share the display name "Moving Average Exponential"):
 - Map each EMA by its ENTITY ID + configured length via data_get_indicator (`in_0` = length:
-  9 vs 21), NOT by name. data_get_study_values returns EMAs in chart_get_state order; bind
-  value[i] to the entity at chart position i, then label by that entity's length.
+  9 vs 21), NOT by name. data_get_study_values array order has FLIPPED between sessions — bind by
+  the velocity test, never by cached position.
 - **Velocity cross-check (MANDATORY each session before the first trade):** read study values
-  across consecutive bars spanning a DECISIVE move; the EMA that moves MORE per bar is EMA9
-  (faster). Confirm it equals the entity-length mapping. The array order has flipped between
-  sessions — NEVER trust a cached mapping; a large directional move is the arbiter.
+  across consecutive bars spanning a DECISIVE move; the EMA that moves MORE per bar (and sits nearer
+  recent price) is EMA9 (faster). Confirm against the entity-length mapping. A large directional
+  move is the arbiter.
 - Entity IDs are session-specific — RE-DERIVE each session.
 - data_get_study_values returns EU-formatted numbers ("65.818,86" = 65818.86) — parse accordingly.
 - After adding/changing any study, wait ~4s before reading; values populate on a delay.
-- Study values reflect the LIVE (forming) bar. For closed-bar logic, read right after a new
-  bar opens (the just-closed bar's value is then ≈ fixed) and track the series across cycles
-  to get "one/two/three/… bars ago".
+- Study values reflect the LIVE (forming) bar. For closed-bar logic, read right after a new bar
+  opens (the just-closed bar's value is then ≈ fixed) and track the series across cycles to get
+  "one/two/three/… bars ago".
 - Do not trade on an unreadable indicator — resolve first.
 
 ## Bias / Regime
@@ -108,12 +129,17 @@ Reliability handling (two studies share the display name "Moving Average Exponen
       of the prior 10 closed bars (raw OHLCV — median, robust to self-inflation).
     - Decisive directional close: LONG → close ≥ high − 0.33×range (top third);
       SHORT → close ≤ low + 0.33×range (bottom third).
-    - **Follow-through (NEW v06): the prior closed bar [t−1] ALSO closed in the trade direction**
+    - Follow-through: the prior closed bar [t−1] ALSO closed in the trade direction
       (LONG → [t−1] green; SHORT → [t−1] red). Kills lone single-bar spikes.
+    - **Anti-exhaustion / location (NEW v07): RSI14 must have ROOM — SHORT → RSI14 ≥ 35 ;
+      LONG → RSI14 ≤ 65.** A break that has already pushed RSI past these is exhausted into
+      support/resistance → SKIP. (Applies to branch-b-qualified entries; branch-a exempt.)
+    - (Entry A only) the expansion + decisive close + follow-through may be read on the trigger bar
+      OR on bar [t−1] (the impulse that produced the cross).
   - If NEITHER branch holds → chop / no genuine direction → NO TREND trade (Entries A/B/C). This is
     exactly the state in which Entry D (range-fade) is evaluated instead.
-  - Stop-cap note: a setup that only qualifies via (b) but whose structural stop > 0.70% of
-    price is still SKIPPED by the stop cap below (too-volatile breakout = poor location).
+  - Stop-cap note: a setup that only qualifies via (b) but whose structural stop > 0.70% of price is
+    still SKIPPED by the stop cap below (too-volatile breakout = poor location).
 
 ## Entry A — Crossover (evaluated on a CLOSED 1m trigger bar)
 
@@ -121,14 +147,14 @@ Fires only on the bar where the cross actually occurs.
 
 LONG — all must hold:
 1. Cross up: prior closed bar EMA9 <= EMA21, trigger bar EMA9 > EMA21.
-2. **Trend gate passes (branch a OR b), LONG direction** (if via branch-b only, the #2 follow-through
-   condition is part of branch-b).
+2. Trend gate passes (branch a OR b), LONG direction (branch-b incl. its follow-through +
+   anti-exhaustion room gate; for Entry A the branch-b read may use bar [t−1], see Bias/Regime).
 3. Momentum: trigger bar closes GREEN (close > open) AND close > EMA9.
 4. RSI14 < 75 (skip exhaustion).
 
 SHORT — mirror:
 1. Cross down: prior bar EMA9 >= EMA21, trigger bar EMA9 < EMA21.
-2. **Trend gate passes (branch a OR b), SHORT direction.**
+2. Trend gate passes (branch a OR b), SHORT direction.
 3. Momentum: trigger bar closes RED (close < open) AND close < EMA9.
 4. RSI14 > 25.
 
@@ -137,9 +163,9 @@ SHORT — mirror:
 For an ALREADY-established trend (no fresh cross this bar). Complements Entry A.
 
 LONG continuation — all must hold:
-1. Established bullish stack: EMA9 > EMA21 on the trigger bar AND already > EMA21 on the
-   prior closed bar (NOT a just-now cross — that is Entry A's job).
-2. **Trend gate passes (branch a OR b), LONG direction.**
+1. Established bullish stack: EMA9 > EMA21 on the trigger bar AND already > EMA21 on the prior
+   closed bar (NOT a just-now cross — that is Entry A's job).
+2. Trend gate passes (branch a OR b), LONG direction (branch-b incl. anti-exhaustion room gate).
 3. Pullback occurred: within the last 3 closed bars (incl. trigger), the LOW of the trigger bar or
    one of the 2 prior bars came **within 0.05% of price of EMA9** — i.e., low <= EMA9 + 0.05%×price —
    while the trend stayed intact (no closed bar in that window CLOSED below EMA21).
@@ -148,7 +174,7 @@ LONG continuation — all must hold:
 
 SHORT continuation — mirror:
 1. Established bearish stack: EMA9 < EMA21 on trigger AND prior closed bar.
-2. **Trend gate passes (branch a OR b), SHORT direction.**
+2. Trend gate passes (branch a OR b), SHORT direction.
 3. Pullback: within the last 3 closed bars a HIGH came within 0.05% of price of EMA9
    (high >= EMA9 − 0.05%×price); no closed bar CLOSED above EMA21.
 4. Reclaim: trigger bar closes RED (close < open) AND close < EMA9.
@@ -166,7 +192,7 @@ LONG — all must hold:
 1. Established bullish stack: EMA9 > EMA21 on the trigger bar AND prior closed bar (not a fresh
    cross). Price trading ABOVE EMA9 region (Entry B handles the dip-to-EMA9 path; A > B > C priority
    handles dedupe).
-2. **Trend gate passes (branch a OR b), LONG direction.**
+2. Trend gate passes (branch a OR b), LONG direction (branch-b incl. anti-exhaustion room gate).
 3. Flag-break: trigger bar CLOSE > the HIGH of the prior closed bar.
 4. Pause-before-break (anti-chase): at least ONE of the 2 prior closed bars was a PAUSE — its range
    <= the MEDIAN range of the prior 10 closed bars, OR it closed against the trend (red, for a long).
@@ -179,42 +205,41 @@ close RED and < EMA9; RSI14 > 25).
 One entry per leg: after an Entry-C trade exits, require an intervening PAUSE bar or a pullback
 toward EMA9 (a fresh flag) before another Entry-C in the same trend. Do not pyramid a vertical move.
 
-## Entry D — Range-fade / mean-reversion (evaluated on a CLOSED 1m trigger bar)  [NEW v06]
+## Entry D — Range-fade / mean-reversion (evaluated on a CLOSED 1m trigger bar)  [PRIMARY chop tool, loosened v07]
 
-The chop-regime entry. Evaluated **ONLY when the trend gate FAILS BOTH branches** (a AND b) — i.e.
-there is no genuine trend — so it never fights a confirmed trend. Defined risk; fades a rejected
-range extreme back toward the range midpoint.
+The chop-regime entry, and now the PRIMARY tool given chop dominates this tape. Evaluated **ONLY when
+the trend gate FAILS BOTH branches** (a AND b) — no genuine trend — so it never fights a confirmed
+trend. Defined risk; fades a rejected range extreme back toward the range midpoint.
 
 Range definition (computed each cycle from raw OHLCV, last 15 CLOSED bars before & incl. trigger):
 - range_high = max(high) over the window; range_low = min(low); range_mid = (range_high+range_low)/2;
   range_width = range_high − range_low.
-- **Range validity:** require 0.15% ≤ range_width/price ≤ 0.55% (a real but non-explosive range;
-  too tight = no fee-adjusted edge, too wide = a trend/expansion, not a range).
-- **Flatness confirm:** |EMA9 − EMA21| ≤ 0.05% of price (EMAs glued — corroborates "no trend",
-  consistent with the trend gate having failed).
+- **Range validity:** require **0.12% ≤ range_width/price ≤ 0.60%** (real but non-explosive range).
+- **Flatness confirm:** **|EMA9 − EMA21| ≤ 0.06% of price** (EMAs glued — corroborates "no trend").
 
 FADE SHORT — all must hold (rejection at the top of the range):
-1. Trend gate FAILED both branches (no trend) AND range valid AND flatness confirm holds.
+1. Trend gate FAILED both branches AND range valid AND flatness confirm holds.
 2. Rejection bar: trigger bar HIGH ≥ range_high − 0.05%×price (poked / tagged the top) BUT the bar
-   CLOSED BACK INSIDE the range (close < range_high) in its LOWER portion: close ≤ high − 0.5×bar_range.
+   CLOSED BACK INSIDE the range (close < range_high) in its LOWER portion: **close ≤ high − 0.45×bar_range**.
 3. close < open (red rejection).
-4. RSI14 ≥ 55 (upper half — room to fall; do NOT fade a top when already oversold).
+4. **RSI14 ≥ 52** (upper half — room to fall; do NOT fade a top when already oversold).
 5. **Fee-adjusted reward check:** distance entry→range_mid ≥ 1.0 × clamped stop_distance (≥1R gross
-   to the mid). If the range is too tight to give ≥1R after the 0.35% stop floor → SKIP.
+   to the mid) **AND ≥ 0.30% of price** (absolute fee floor). If the range is too tight for both → SKIP.
 
 FADE LONG — mirror (rejection at the bottom of the range):
 1. Same regime/range/flatness gates.
 2. Trigger bar LOW ≤ range_low + 0.05%×price BUT CLOSED back inside (close > range_low) in its UPPER
-   portion: close ≥ low + 0.5×bar_range.
+   portion: **close ≥ low + 0.45×bar_range**.
 3. close > open (green rejection).
-4. RSI14 ≤ 45 (lower half — room to rise).
-5. Fee-adjusted reward check: distance range_mid→entry ≥ 1.0 × clamped stop_distance, else SKIP.
+4. **RSI14 ≤ 48** (lower half — room to rise).
+5. Fee-adjusted reward check: distance range_mid→entry ≥ 1.0 × clamped stop_distance AND ≥ 0.30% of
+   price, else SKIP.
 
 Entry D stop / target:
 - **Target (TP) = range_mid** (mean reversion to the middle). Sent as the broker take-profit bracket.
 - **Stop (SL):** SHORT → just beyond the rejected high: stop = max(trigger high, range_high) + 0.02%
   buffer. LONG → min(trigger low, range_low) − 0.02% buffer. Then apply the SAME clamps as trend
-  trades: stop_distance floor 0.35% of price; if raw stop_distance > 0.70% → SKIP.
+  trades: stop_distance floor **0.40%** of price; if raw stop_distance > 0.70% → SKIP.
 - Sizing identical to trend trades (2% risk / clamped stop_distance, margin-aware cap).
 
 Entry D management (reverse-cross does NOT apply — counter-trend):
@@ -222,9 +247,7 @@ Entry D management (reverse-cross does NOT apply — counter-trend):
 - **Range-break invalidation (agent-managed):** if, while the fade is open, a 1m bar CLOSES beyond
   the faded extreme (SHORT: close > range_high; LONG: close < range_low), the range thesis is broken —
   close at market immediately (don't wait for the wider SL), then poll until flat.
-- **Fade time-stop = 12 completed 1m bars** (mean reversion should be quick; a fade that hasn't
-  reverted toward mid in 12 bars is failing) — close at market, then poll until flat. (Shorter than
-  the 25-bar trend time-stop by design.)
+- **Fade time-stop = 12 completed 1m bars** — close at market, then poll until flat.
 
 One fade per extreme: after an Entry-D trade exits, require price to trade back to the OPPOSITE half
 of the range (through range_mid) before fading the same extreme again. Do not re-fade a level that is
@@ -236,14 +259,15 @@ Each closed bar: FIRST evaluate the trend gate.
 - If the trend gate PASSES → evaluate trend entries in order, take the FIRST that fires:
   **Entry A (fresh cross) → Entry B (pullback reclaim) → Entry C (flag-break).** Entry D is NOT
   evaluated.
-- If the trend gate FAILS both branches → evaluate **Entry D (range-fade)**.
+- If the trend gate FAILS both branches → evaluate **Entry D (range-fade)** — the primary chop tool.
 Never two entries on one bar; max one open position.
 
 ## Order placement
 
 Entry = MARKET order placed the moment the trigger confirms (fills ≈ trigger close). SL/TP attached
-as brackets on the same trade_place call. Recorded entry price is the ACTUAL fill read back from
-trade_status.
+as brackets on the same trade_place call. **Recorded entry price + all bracket/size math use the
+ACTUAL fill read back from trade_status; if the fill slips materially, re-place the brackets off the
+fill (see "What changed" #4).**
 
 ## Stop-Loss (volatility-relative, structural; FEE-SURVIVAL FLOOR) — trend entries A/B/C
 
@@ -252,15 +276,15 @@ trade_status.
   - Short: stop = max(high of trigger bar and the 2 prior bars) + buffer
   - buffer = 0.02% of price
 - stop_distance = |entry − raw stop|, then clamp by percent-of-price:
-  - **Floor: stop_distance >= 0.35% of price** (fee-survival; widen to the floor if tighter).
+  - **Floor: stop_distance >= 0.40% of price** (fee-survival; widen to the floor if tighter).
   - **Cap: if raw stop_distance > 0.70% of price, SKIP the setup** (too volatile / poor location).
-(Entry D uses its own structural stop beyond the rejected extreme, then the SAME 0.35% floor / 0.70%
+(Entry D uses its own structural stop beyond the rejected extreme, then the SAME 0.40% floor / 0.70%
 cap clamps.)
 
 ## Take-Profit (fee-aware)
 
-- Trend entries A/B/C: TP = entry +/- 1.8 * clamped stop_distance. Floor: TP distance >= 0.30%.
-- Entry D: TP = range_mid (see Entry D).
+- Trend entries A/B/C: TP = entry +/- 1.8 * clamped stop_distance. **Floor: TP distance >= 0.50%.**
+- Entry D: TP = range_mid, with TP distance ≥ 0.30% of price (else SKIP; see Entry D).
 
 ## Reverse-Cross Exit (agent-managed — the primary cut for TREND trades)
 
@@ -285,7 +309,7 @@ cap clamps.)
 ## Position Sizing (margin-aware cap)
 
 - risk_usd = 2% * current balance (from trade_status)
-- stop_distance = clamped |entry − stop| in USD per 1 BTC (floor 0.35%)
+- stop_distance = clamped |entry − stop| in USD per 1 BTC (floor 0.40%)
 - size_btc = risk_usd / stop_distance
 - notional = size_btc * entry
 - **Leverage cap: notional <= (balance − margin_buffer) * leverage**, margin_buffer = 10% of balance,
@@ -296,7 +320,8 @@ cap clamps.)
 ## Execution & Recording (FIXED by protocol)
 
 - Entry/exit/PnL read from trade_status (broker = source of truth); PnL is NET of fees.
-- SL/TP sent as brackets on the trade_place call; broker manages them.
+- SL/TP sent as brackets on the trade_place call; broker manages them; brackets computed off the
+  actual fill (re-placed if the fill slips).
 - Reverse-cross, range-break, and time-stop exits are the agent's responsibility (trade_close).
 - After place/close/flatten, poll trade_status until the expected state is reached.
 
@@ -304,16 +329,19 @@ cap clamps.)
 
 - Max one open position. Risk always 2% of current balance — never increased after a loss.
 - "No trade" is valid only when no rule-valid setup exists (trend gate fails AND no valid Entry-D
-  fade, or stop > 0.70%). No martingale, no revenge trading. Do not modify this strategy mid-session.
+  fade, or stop > 0.70%, or fee floors unmet). No martingale, no revenge trading. Do not modify this
+  strategy mid-session.
 
 ## Known Limitations (revisit next session)
 
-- Entry D is brand-new and unvalidated; its range window (15 bars), validity band (0.15–0.55%),
-  flatness threshold (0.05%), RSI gates (55/45), 1R-to-mid reward check, and 12-bar time-stop are all
-  first estimates — measure whether fades trigger on real rejections without catching breakouts.
-- Recalibrated branch-a (a1 0.018% / a2 0.03%) sits at the observed 1m ceiling — watch whether it now
-  admits chop (false trend) rather than only real trends.
-- The branch-b follow-through filter may delay/miss the fastest single-bar breakouts; acceptable given
-  the spike-trap evidence, but monitor.
-- Trend entries B and C still have NO realised data after 5 sessions.
+- Entry D is now PRIMARY but still UNVALIDATED (never armed in v06). Its loosened gates (0.12–0.60%
+  width, 0.06% flatness, 52/48 RSI, 0.45 close-portion) are first estimates — measure whether fades
+  trigger on real rejections without catching breakouts, and whether the ≥0.30% TP floor leaves
+  enough setups.
+- The branch-b anti-exhaustion gate (RSI 35/65) is new — watch that it doesn't veto every legitimate
+  breakout (a real trend can run RSI to an extreme); branch-a is the exempt path for those.
+- 0.40% stop floor cuts fee-in-R but widens stops → smaller size; watch net effect on participation.
+- Trend entries B and C still have essentially no winning realised data after 6 sessions.
 - Single timeframe; no higher-TF confirmation. 1.8R trend target and all thresholds still thin on data.
+</content>
+</invoke>
